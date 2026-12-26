@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground — Wasl</title>
+<meta name="description" content="Type a receipt in Arabic and see exactly what the thermal printer would produce. Runs wasl-escpos in the browser.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/">Wasl <span class="ar">وصل</span></a>
+    <nav class="top">
+      <a href="/">Quickstart</a>
+      <a href="/escpos">wasl-escpos</a>
+      <a href="/eta">wasl-eta</a>
+      <a href="/examples">Examples</a>
+      <a href="/playground" aria-current="page">Playground</a>
+      <a href="https://github.com/Omarmohammed05/wasl">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>Playground</h2>
+  <p>This page runs <code>wasl-escpos</code> in your browser. What you type becomes a receipt, the receipt becomes ESC/POS bytes, and the preview decodes those same bytes the way the library's virtual printer does. Nothing is sent anywhere.</p>
+</section>
+
+<section>
+  <div class="play">
+    <div>
+      <div class="presets">
+        <button data-preset="restaurant">Restaurant bill</button>
+        <button data-preset="pharmacy">Pharmacy receipt</button>
+        <button data-preset="minimal">Minimal</button>
+      </div>
+
+      <label for="shop">Shop name</label>
+      <input id="shop" type="text" dir="auto">
+
+      <label for="sub">Subtitle</label>
+      <input id="sub" type="text" dir="auto">
+
+      <label for="body">Lines — <code>name | qty | price</code> is an item row, <code>label | amount</code> a total, <code>-</code> and <code>=</code> dividers</label>
+      <textarea id="body" dir="auto" spellcheck="false"></textarea>
+
+      <label for="qr">QR content (optional)</label>
+      <input id="qr" type="text" dir="ltr">
+
+      <div class="row2">
+        <div>
+          <label for="width">Paper</label>
+          <select id="width">
+            <option value="58">58mm — 384 dots</option>
+            <option value="80">80mm — 576 dots</option>
+          </select>
+        </div>
+        <div>
+          <label for="digits">Digits</label>
+          <select id="digits">
+            <option value="latin">0123</option>
+            <option value="arabic">٠١٢٣</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="direction">Column order</label>
+      <select id="direction">
+        <option value="rtl">rtl — first column on the right</option>
+        <option value="ltr">ltr — first column on the left</option>
+      </select>
+    </div>
+
+    <div class="preview-wrap">
+      <div class="preview-paper">
+        <canvas id="canvas" width="384" height="400"></canvas>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="stats" id="error" style="color:#b91c1c"></div>
+      <p style="margin-top:12px"><button class="btn ghost" id="download" type="button">Download PNG</button></p>
+      <p class="muted" style="font-size:13px">The PNG you download is the canvas above at 2× the printer's resolution: exactly the pixels the receipt would put on paper.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>What this proves, and what it does not</h2>
+  <p>The preview is a virtual printer: it decodes the byte stream the library produces, including the raster blocks, so a wrong byte shows up as a wrong pixel here. What it cannot tell you is how a particular printer's print head, paper and firmware behave with those bytes. For that, run <code>npx wasl demo</code> on the real hardware.</p>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Wasl (وصل) — MIT</span>
+    <a href="/">Quickstart</a>
+    <a href="/escpos">wasl-escpos</a>
+    <a href="/eta">wasl-eta</a>
+    <a href="https://github.com/Omarmohammed05/wasl">GitHub</a>
+  </div>
+</footer>
+
+<script type="module" src="assets/playground-ui.js"></script>
+</body>
+</html>

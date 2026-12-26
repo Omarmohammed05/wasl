@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wasl — Arabic receipts that print right on any thermal printer</title>
+<meta name="description" content="Wasl shapes Arabic, orders it right-to-left and can print each line as a bitmap, so a 58mm or 80mm receipt looks the same on any ESC/POS thermal printer. MIT, zero dependencies.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/">Wasl <span class="ar">وصل</span></a>
+    <nav class="top">
+      <a href="/" aria-current="page">Quickstart</a>
+      <a href="/escpos">wasl-escpos</a>
+      <a href="/eta">wasl-eta</a>
+      <a href="/examples">Examples</a>
+      <a href="/playground">Playground</a>
+      <a href="https://github.com/Omarmohammed05/wasl">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap hero-shot">
+    <div>
+      <h1>Arabic receipts that print right on any thermal printer.</h1>
+      <p class="lead">Thermal printers treat Arabic as a code page problem. It is a shaping and direction problem, and most printer firmware gets it wrong. Wasl shapes the letters, orders the line right-to-left, and can send each line as a bitmap so the paper looks the same everywhere.</p>
+      <div class="actions">
+        <a class="btn" href="#quickstart">Start in five minutes</a>
+        <a class="btn ghost" href="/playground">Try the playground</a>
+      </div>
+      <p style="margin-top:18px"><span class="pill">MIT</span> <span class="pill">zero dependencies</span> <span class="pill">ESM + TypeScript types</span> <span class="pill">Node 18+</span></p>
+    </div>
+    <figure>
+      <img src="assets/img/demo-80.png" alt="An 80mm Arabic receipt rendered by wasl-escpos: a restaurant bill with shaped Arabic text, columns, a QR code and a barcode">
+      <figcaption>Rendered by the library itself: <code>Receipt.preview()</code> paints the exact ESC/POS bytes it would send.</figcaption>
+    </figure>
+  </div>
+</div>
+
+<main class="wrap">
+
+<section id="quickstart">
+  <h2>From zero to a printed Arabic receipt</h2>
+  <div class="steps">
+
+    <div class="step">
+      <div>
+        <h3>Install</h3>
+<pre><code>mkdir receipt-demo &amp;&amp; cd receipt-demo
+npm init -y
+npm install wasl-escpos</code></pre>
+        <p class="muted">Nothing else to configure: no fonts to download, no native modules, no printer driver.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div>
+        <h3>See what it prints</h3>
+<pre><code>npx wasl demo --out receipt.png</code></pre>
+        <p>One command, one PNG. It is the same receipt shown at the top of this page, rendered at the width you pick with <code>--width 58</code> or <code>--width 80</code>.</p>
+        <figure>
+          <img src="assets/demo.gif" alt="A terminal running npx wasl demo and the receipt PNG it writes" style="max-width:100%;border:1px solid var(--line);border-radius:8px">
+          <figcaption>The demo command writing a receipt.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="step">
+      <div>
+        <h3>Build your own receipt</h3>
+<pre><code>import { Receipt } from 'wasl-escpos';
+import { writeFileSync } from 'node:fs';
+
+const r = new Receipt({ width: 80, direction: 'rtl' });
+
+r.header('مطعم النيل');
+r.text('فرع المهندسين — ت: 01097860960', { align: 'center' });
+r.divider('=');
+r.item('كشري كبير', 2, 45);
+r.item('عصير مانجو', 1, 35);
+r.divider('-');
+r.total('الإجمالي', 125);
+r.qr('https://invoicing.eta.gov.eg/receipt/8f14e45fceea167a');
+r.cut();
+
+writeFileSync('receipt.png', r.preview({ scale: 2 }));</code></pre>
+        <p><code>direction: 'rtl'</code> puts the item name on the right and the amount on the left, which is where an Arabic bill expects them. Leave it out and columns fill left to right.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div>
+        <h3>Print it</h3>
+<pre><code>// A network printer: raw printing on port 9100
+await r.print({ host: '192.168.1.50' });
+
+// Or a USB / serial device
+await r.print({ path: '/dev/usb/lp0' });</code></pre>
+        <p>The bytes are plain ESC/POS, so any 58mm or 80mm receipt printer that speaks ESC/POS accepts them. If you already have a byte pipeline, <code>r.encode()</code> returns a <code>Uint8Array</code> you can send yourself.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section>
+  <h2>Why Arabic comes out wrong</h2>
+  <div class="grid two">
+    <div class="card">
+      <h3>Letters do not join</h3>
+      <p>A printer receives code points. Arabic needs presentation forms: <span class="ar">بيت</span> is three letters that must be joined into their initial, medial and final shapes. A firmware with a CP1256 table prints the isolated forms, so the word looks broken.</p>
+    </div>
+    <div class="card">
+      <h3>The line runs the wrong way</h3>
+      <p>Arabic reads right to left, but a number, a price or a Latin brand name inside the line still reads left to right. Without bidi the whole line gets mirrored, and brackets and prices land in the wrong place.</p>
+    </div>
+    <div class="card">
+      <h3>Digits flip</h3>
+      <p>Some shops want <span class="ar">٠١٢٣</span>, some want 0123, and a printer's code page decides for you. Wasl converts digits per receipt or per line, before shaping.</p>
+    </div>
+    <div class="card">
+      <h3>The printer is unknown</h3>
+      <p>When you sell software to shops, you do not control the hardware. The raster path draws every line into a bitmap and prints it as an image, so a printer with no Arabic support at all still produces a correct receipt.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Two packages</h2>
+  <div class="grid two">
+    <div class="card">
+      <h3><code>wasl-escpos</code></h3>
+      <p>Receipts: shaping, bidi, Arabic-Indic digits, columns, wrapping, QR, Code 128 / Code 39 / EAN-13, cut and cash drawer, two rendering paths, and a preview that renders the same bytes it will send.</p>
+      <p><a href="/escpos">API reference →</a> · <a href="https://www.npmjs.com/package/wasl-escpos">npm ↗</a></p>
+    </div>
+    <div class="card">
+      <h3><code>wasl-eta</code></h3>
+      <p>Egyptian Tax Authority e-invoices: builds a document with the totals ETA validates, canonicalizes it the way ETA hashes it, signs through a <code>Signer</code> you supply, and submits it with token caching and typed errors.</p>
+      <p><a href="/eta">API reference →</a> · <a href="https://www.npmjs.com/package/wasl-eta">npm ↗</a></p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>What is tested, and what is not</h2>
+  <div class="note">
+    <strong>Not tested on real paper.</strong> No 58mm or 80mm printer was available while this was built. Shaping, bidi, QR and barcodes are checked against independent reference implementations, the byte stream is asserted byte by byte, and the preview is a virtual printer, but nothing here has been through a physical print head. Run <code>npx wasl demo</code> on your own hardware before you rely on it, and treat <code>arabic: 'text'</code> as printer-specific until you have.
+  </div>
+  <ul>
+    <li><strong>Shaping</strong> matches <code>arabic_reshaper</code> on 21 Arabic strings, including the lam-alef ligature in all four alef variants and harakat inside a joining context.</li>
+    <li><strong>Visual order</strong> matches <code>python-bidi</code> on the same strings.</li>
+    <li><strong>QR</strong> matrices match <code>python-qrcode</code> bit for bit across seven cases, including Arabic UTF-8 payloads.</li>
+    <li><strong>Barcodes</strong> match <code>python-barcode</code>: Code 128 sets B and C, EAN-13 with its check digit.</li>
+    <li><strong>The raster path</strong> round-trips through the preview dot for dot.</li>
+    <li><strong>ETA documents</strong> are checked against the arithmetic rules in ETA's validation documentation, and the client against a local mock of the identity and invoicing hosts.</li>
+  </ul>
+  <p class="muted">Known gaps: QR always uses byte mode (valid, slightly larger), Code 128 does not switch code sets inside one string, ETA credit-note references are not built for you, and a column that is too long is not wrapped for you. <a href="/escpos#limits">Full list →</a></p>
+</section>
+
+<section>
+  <h2>Where to go next</h2>
+  <ul>
+    <li><a href="/playground">Playground</a>: type a receipt, watch the preview, download the PNG. It runs this library in your browser.</li>
+    <li><a href="/examples">Examples</a>: a restaurant bill, a pharmacy receipt and an ETA invoice, complete and copy-pasteable.</li>
+    <li><a href="/escpos">wasl-escpos reference</a> and <a href="/eta">wasl-eta reference</a>.</li>
+    <li><a href="https://github.com/Omarmohammed05/wasl">Source on GitHub</a> · <a href="https://github.com/Omarmohammed05/wasl/blob/main/README.ar.md">اقرأ بالعربي</a></li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Wasl (وصل) — MIT</span>
+    <a href="https://github.com/Omarmohammed05/wasl">GitHub</a>
+    <a href="https://www.npmjs.com/package/wasl-escpos">wasl-escpos</a>
+    <a href="https://www.npmjs.com/package/wasl-eta">wasl-eta</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wasl-escpos API reference — Wasl</title>
+<meta name="description" content="API reference for wasl-escpos: Receipt builder, preview, print, shaping, bidi, QR, barcodes, code pages and the CLI.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/">Wasl <span class="ar">وصل</span></a>
+    <nav class="top">
+      <a href="/">Quickstart</a>
+      <a href="/escpos" aria-current="page">wasl-escpos</a>
+      <a href="/eta">wasl-eta</a>
+      <a href="/examples">Examples</a>
+      <a href="/playground">Playground</a>
+      <a href="https://github.com/Omarmohammed05/wasl">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>wasl-escpos</h2>
+  <p>Arabic-first ESC/POS receipts for 58mm and 80mm thermal printers. Zero dependencies, ESM only, Node 18 or newer.</p>
+<pre><code>npm install wasl-escpos</code></pre>
+</section>
+
+<section id="receipt">
+  <h2>The <code>Receipt</code> builder</h2>
+  <p>Chain the calls you want, then finish with <code>encode()</code>, <code>preview()</code> or <code>print()</code>.</p>
+
+<pre><code>import { Receipt } from 'wasl-escpos';
+
+const r = new Receipt({ width: 80, direction: 'rtl', digits: 'arabic' });
+r.header('صيدلية النور');
+r.text('المهندسين — ت: 01156512216', { align: 'center' });
+r.divider('-');
+r.item('بنادول إكسترا', 1, 42);
+r.total('الإجمالي', 42);
+r.qr('https://invoicing.eta.gov.eg/receipt/abc123');
+r.cut();
+
+const bytes = r.encode();                        // Uint8Array of ESC/POS
+const png   = r.preview({ scale: 2 });           // Uint8Array of PNG
+await r.print({ host: '192.168.1.50' });         // raw port 9100</code></pre>
+
+  <h3>Options</h3>
+  <table>
+    <tr><th>Option</th><th>Type</th><th>What it does</th></tr>
+    <tr><td><code>width</code></td><td><code>number</code></td><td>Paper width in millimetres. 58 and 80 are the usual rolls in Egypt; 76 and 110 are mapped too. Default 80.</td></tr>
+    <tr><td><code>dots</code></td><td><code>number</code></td><td>Dots per line, when you know the head better than the paper: 384 for 58mm, 576 for 80mm. Overrides <code>width</code>.</td></tr>
+    <tr><td><code>arabic</code></td><td><code>'auto' | 'raster' | 'text'</code></td><td>How Arabic is printed. <code>auto</code> (default) uses the raster path as soon as any line contains Arabic.</td></tr>
+    <tr><td><code>codePage</code></td><td><code>'cp1256' | 'cp864' | 'cp437'</code></td><td>Code page for the text path. Default <code>cp1256</code>.</td></tr>
+    <tr><td><code>digits</code></td><td><code>'latin' | 'arabic'</code></td><td>Rewrite digits as 0123 or ٠١٢٣. Default <code>latin</code>. Can be overridden per line.</td></tr>
+    <tr><td><code>direction</code></td><td><code>'ltr' | 'rtl'</code></td><td>Column order. <code>rtl</code> draws the first column on the right and flips each column's alignment, which is how an Arabic bill reads. Default <code>ltr</code>.</td></tr>
+    <tr><td><code>margin</code></td><td><code>number</code></td><td>Side margin in dots. Default 8.</td></tr>
+    <tr><td><code>feedLines</code></td><td><code>number</code></td><td>Lines fed before a cut. Default 3.</td></tr>
+    <tr><td><code>autoCut</code></td><td><code>boolean</code></td><td>Cut at the end even if you never called <code>cut()</code>. Default false.</td></tr>
+  </table>
+
+  <h3>Methods</h3>
+  <table>
+    <tr><th>Call</th><th>What it does</th></tr>
+    <tr><td><code>header(text, opts?)</code></td><td>Centred, bold, double-size text: the shop or invoice name.</td></tr>
+    <tr><td><code>text(text, opts?)</code></td><td>One logical line, wrapped to the paper. Options: <code>align</code>, <code>bold</code>, <code>underline</code>, <code>zoom</code>, <code>digits</code>, <code>direction</code>.</td></tr>
+    <tr><td><code>columns(cells, opts?)</code></td><td>A row of columns. Each cell is a string or <code>{ text, width?, align?, bold?, zoom? }</code>; <code>width</code> is a share of the line, normalised across the row.</td></tr>
+    <tr><td><code>item(name, qty, total, opts?)</code></td><td>Shortcut for a name / quantity / amount row.</td></tr>
+    <tr><td><code>total(label, value, opts?)</code></td><td>Shortcut for a bold label / amount row. Numbers are formatted with two decimals; strings pass through.</td></tr>
+    <tr><td><code>divider(char?)</code></td><td>A line of repeated characters, sized to the paper. Default <code>-</code>.</td></tr>
+    <tr><td><code>blank(lines?)</code> / <code>feed(lines)</code></td><td>Feed paper.</td></tr>
+    <tr><td><code>qr(data, opts?)</code></td><td>QR code. Options: <code>moduleSize</code> (default 4), <code>ecLevel</code> <code>'L'|'M'|'Q'|'H'</code> (default <code>M</code>), <code>align</code>. A 4-module quiet zone is added.</td></tr>
+    <tr><td><code>barcode(kind, data, opts?)</code></td><td><code>'code128' | 'code39' | 'ean13'</code>. Options: <code>height</code> (dots, default 60), <code>moduleWidth</code> (default 2), <code>showText</code> (default true), <code>align</code>.</td></tr>
+    <tr><td><code>image(bitmap, opts?)</code></td><td>Print a <code>Bitmap</code> inline with the rest of the receipt.</td></tr>
+    <tr><td><code>raw(bytes)</code></td><td>Escape hatch: push your own ESC/POS bytes in order.</td></tr>
+    <tr><td><code>cut(partial?)</code></td><td><code>GS V</code> cut, full or partial.</td></tr>
+    <tr><td><code>drawer(pin?)</code></td><td>Cash drawer kick on pin 0 or 1.</td></tr>
+    <tr><td><code>encode()</code></td><td>The receipt as ESC/POS bytes.</td></tr>
+    <tr><td><code>preview(opts?)</code></td><td>Render the same bytes through a virtual printer and return a PNG.</td></tr>
+    <tr><td><code>print(target)</code></td><td>Send the bytes to <code>{ host, port?, timeoutMs? }</code>, <code>{ path }</code> or <code>'stdout'</code>.</td></tr>
+    <tr><td><code>width</code> (getter)</td><td>Dots per line for this receipt.</td></tr>
+    <tr><td><code>needsRaster</code> (getter)</td><td>Whether this receipt will take the raster path.</td></tr>
+  </table>
+
+  <h3>Preview options</h3>
+  <table>
+    <tr><th>Option</th><th>Default</th><th>What it does</th></tr>
+    <tr><td><code>scale</code></td><td><code>2</code></td><td>Dots per pixel. 1 keeps printer resolution.</td></tr>
+    <tr><td><code>ink</code> / <code>paper</code></td><td><code>[17,17,17]</code> / <code>[255,255,255]</code></td><td>Colours, as RGB triples.</td></tr>
+    <tr><td><code>transparent</code></td><td><code>false</code></td><td>Transparent paper instead of white.</td></tr>
+    <tr><td><code>margin</code></td><td><code>8</code></td><td>Margin around the receipt, in printer dots.</td></tr>
+  </table>
+</section>
+
+<section id="functions">
+  <h2>Lower-level functions</h2>
+  <p>Everything the builder uses is exported, so you can compose your own pipeline.</p>
+  <table>
+    <tr><th>Export</th><th>Signature</th></tr>
+    <tr><td><code>shapeArabic</code></td><td><code>(text: string) =&gt; string</code> — joins letters into their presentation forms, keeps lam-alef ligatures and harakat.</td></tr>
+    <tr><td><code>reorderVisual</code></td><td><code>(text: string, base: 'rtl' | 'ltr') =&gt; string</code> — reorders a shaped line into the order a printer must receive.</td></tr>
+    <tr><td><code>guessBaseDirection</code></td><td><code>(text: string) =&gt; 'rtl' | 'ltr'</code> — from the first strong character.</td></tr>
+    <tr><td><code>convertDigits</code></td><td><code>(text: string, style: 'latin' | 'arabic') =&gt; string</code></td></tr>
+    <tr><td><code>prepare</code></td><td><code>(text, style?) =&gt; string</code> — digits, then shaping, then visual order: the full text pipeline in one call.</td></tr>
+    <tr><td><code>measureText</code></td><td><code>(text, style?) =&gt; number</code> — width in dots at zoom 1.</td></tr>
+    <tr><td><code>wrapText</code></td><td><code>(text, maxWidth, style?) =&gt; string[]</code> — never drops a word; splits one that is wider than the line.</td></tr>
+    <tr><td><code>encodeQr</code></td><td><code>(text, { ecLevel?, version?, mask? }) =&gt; { version, size, modules }</code></td></tr>
+    <tr><td><code>encodeBarcode</code></td><td><code>(kind, data, { charset? }) =&gt; string</code> — a run of modules, <code>1</code> = bar.</td></tr>
+    <tr><td><code>renderBytes</code></td><td><code>(bytes: Uint8Array, { widthDots, codePage? }) =&gt; Bitmap</code> — the virtual printer behind <code>preview()</code>.</td></tr>
+    <tr><td><code>bitmapToPng</code></td><td><code>(bitmap, opts?) =&gt; Uint8Array</code></td></tr>
+    <tr><td><code>printBytes</code></td><td><code>(bytes, target) =&gt; Promise&lt;void&gt;</code></td></tr>
+    <tr><td><code>encodeString</code> / <code>canEncode</code></td><td>Code page conversion and a check for characters a code page cannot carry.</td></tr>
+    <tr><td><code>Bitmap</code>, <code>FONT</code>, <code>glyph</code></td><td>The 1-bit canvas, font metrics, and glyph lookup used by the raster path.</td></tr>
+    <tr><td><code>escpos</code></td><td>The raw command helpers: <code>init</code>, <code>align</code>, <code>bold</code>, <code>textSize</code>, <code>feedLines</code>, <code>cut</code>, <code>drawerKick</code>, <code>rasterChunks</code>, <code>nativeQr</code>, <code>nativeCode128</code>, …</td></tr>
+  </table>
+</section>
+
+<section id="cli">
+  <h2>Command line</h2>
+<pre><code>npx wasl demo [--width 58|80] [--out receipt.png] [--scale 2]
+npx wasl render spec.json --out receipt.png
+npx wasl print spec.json --host 192.168.1.50 [--port 9100]
+npx wasl print spec.json --path /dev/usb/lp0
+npx wasl hex spec.json</code></pre>
+  <p>A spec file is the <code>Receipt</code> options plus a list of blocks:</p>
+<pre><code>{
+  "width": 58,
+  "direction": "rtl",
+  "digits": "arabic",
+  "blocks": [
+    { "type": "header", "text": "صيدلية النور" },
+    { "type": "text", "text": "المهندسين", "align": "center" },
+    { "type": "columns", "cells": [
+        { "text": "بنادول", "width": 3 },
+        { "text": "1", "width": 1, "align": "center" },
+        { "text": "42.00", "width": 2, "align": "right" }
+    ] },
+    { "type": "qr", "data": "https://invoicing.eta.gov.eg/receipt/abc123" },
+    { "type": "cut" }
+  ]
+}</code></pre>
+  <p>Block types: <code>header</code>, <code>text</code>, <code>columns</code>, <code>divider</code>, <code>qr</code>, <code>barcode</code>, <code>blank</code>, <code>cut</code>, <code>drawer</code>.</p>
+</section>
+
+<section id="paths">
+  <h2>Raster or text?</h2>
+  <table>
+    <tr><th></th><th><code>text</code></th><th><code>raster</code></th></tr>
+    <tr><td>Speed</td><td>Fast: a few hundred bytes</td><td>Slower: a few kilobytes per line</td></tr>
+    <tr><td>Arabic correctness</td><td>Depends on the printer's firmware</td><td>Guaranteed by the library</td></tr>
+    <tr><td>Code pages</td><td>CP1256 / CP864 / CP437</td><td>Not used</td></tr>
+    <tr><td>Printer with no Arabic support</td><td>Broken output</td><td>Correct output</td></tr>
+  </table>
+  <p>If the shop's printers are unknown, start with <code>raster</code>. If they are known-good Arabic printers, <code>text</code> is cheaper and faster.</p>
+</section>
+
+<section id="limits">
+  <h2>Limits worth knowing</h2>
+  <ul>
+    <li><strong>Never printed on real hardware.</strong> The library is verified against reference implementations, byte-level tests and a virtual printer. Paper, print heads and firmware are untested.</li>
+    <li><strong>Columns do not wrap.</strong> A cell wider than its share overlaps its neighbour. Keep the text short, or wrap it yourself before passing it in.</li>
+    <li><strong>QR uses byte mode only.</strong> Valid for every payload, a little larger than numeric mode would be.</li>
+    <li><strong>Code 128 does not switch code sets inside one string.</strong> A digit run inside letters stays in set B.</li>
+    <li><strong>The text path supports Code 128 only.</strong> Code 39 and EAN-13 need the raster path.</li>
+    <li><strong>The font is a fixed bitmap.</strong> Glyphs come from DejaVu Sans Mono and Noto Naskh Arabic, so Arabic prints in one weight and one design. No custom shop fonts.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Wasl (وصل) — MIT</span>
+    <a href="/">Quickstart</a>
+    <a href="/eta">wasl-eta</a>
+    <a href="/examples">Examples</a>
+    <a href="https://github.com/Omarmohammed05/wasl">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examples — Wasl</title>
+<meta name="description" content="Copy-paste examples: an Arabic restaurant receipt, a pharmacy receipt with Arabic-Indic digits, and an Egyptian Tax Authority e-invoice.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/">Wasl <span class="ar">وصل</span></a>
+    <nav class="top">
+      <a href="/">Quickstart</a>
+      <a href="/escpos">wasl-escpos</a>
+      <a href="/eta">wasl-eta</a>
+      <a href="/examples" aria-current="page">Examples</a>
+      <a href="/playground">Playground</a>
+      <a href="https://github.com/Omarmohammed05/wasl">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>Examples</h2>
+  <p>Each one is a real file in the repository under <code>examples/</code>, and each image below was produced by running it. Copy, run, then swap in your own data.</p>
+</section>
+
+<section id="restaurant">
+  <h2>A restaurant bill, 58mm</h2>
+  <p>A koshary shop: header, item rows with quantity and amount, totals, a QR for the tax receipt, a cut. <code>direction: 'rtl'</code> puts the item name on the right where an Arabic bill expects it.</p>
+<pre><code>import { writeFileSync } from 'node:fs';
+import { Receipt } from 'wasl-escpos';
+
+const receipt = new Receipt({ width: 58, digits: 'latin', direction: 'rtl' });
+
+receipt.header('كشري التحرير');
+receipt.text('٧ شارع طلعت حرب — وسط البلد', { align: 'center' });
+receipt.text('ت: 01097860960', { align: 'center' });
+receipt.divider('=');
+receipt.text('فاتورة رقم 2047', { align: 'right' });
+receipt.text('2026-12-26 13:47', { align: 'right' });
+receipt.divider('-');
+receipt.item('كشري وسط', 2, 35);
+receipt.item('بصل مقرمش', 1, 5);
+receipt.item('حمص باللحمة', 1, 60);
+receipt.item('عصير قصب', 2, 12);
+receipt.divider('-');
+receipt.total('الإجمالي', 159);
+receipt.total('ضريبة 14%', 22.26);
+receipt.divider('=');
+receipt.text('الفاتورة الإلكترونية', { align: 'center', bold: true });
+receipt.qr('https://invoicing.eta.gov.eg/receipt/3f9a1c2d4e5f60718293a4b5c6d7e8f9', { moduleSize: 4 });
+receipt.cut();
+
+writeFileSync('restaurant-58.png', receipt.preview({ scale: 2 }));</code></pre>
+  <figure><img src="assets/img/restaurant-58.png" alt="A 58mm Arabic restaurant receipt rendered by wasl-escpos"><figcaption>restaurant-58.png, rendered by the library at 384 dots.</figcaption></figure>
+</section>
+
+<section id="pharmacy">
+  <h2>A pharmacy receipt, Arabic-Indic digits</h2>
+  <p>The same builder with <code>digits: 'arabic'</code>: every digit is rewritten as ٠١٢٣ before shaping, so the batch number, the phone number and the totals all print the way the shop writes them.</p>
+<pre><code>import { writeFileSync } from 'node:fs';
+import { Receipt } from 'wasl-escpos';
+
+const receipt = new Receipt({ width: 58, digits: 'arabic', direction: 'rtl' });
+
+receipt.header('صيدلية النور');
+receipt.text('١٢ شارع الجمهورية — المهندسين', { align: 'center' });
+receipt.text('ت: 01156512216', { align: 'center' });
+receipt.divider('=');
+receipt.text('إيصال رقم ٨٨١٢', { align: 'right' });
+receipt.text('د/ أحمد سمير', { align: 'right' });
+receipt.divider('-');
+receipt.item('بنادول إكسترا ٢٤', 1, 42);
+receipt.item('أوجمنتين ١ جم', 2, 96.5);
+receipt.item('فيتامين د ٥٠٠٠٠', 1, 78);
+receipt.divider('-');
+receipt.text('تشغيلة: BN-4471 — انتهاء ٢٠٢٧/٠٩');
+receipt.total('الإجمالي', 216.5);
+receipt.text('يُصرف بوصفة طبية', { align: 'center' });
+receipt.qr('https://invoicing.eta.gov.eg/receipt/8f14e45fceea167a5a36dedd4bea2543', { moduleSize: 4 });
+receipt.cut();
+
+writeFileSync('pharmacy-58.png', receipt.preview({ scale: 2 }));</code></pre>
+  <figure><img src="assets/img/pharmacy-58.png" alt="A 58mm Arabic pharmacy receipt with Arabic-Indic digits"><figcaption>pharmacy-58.png.</figcaption></figure>
+</section>
+
+<section id="eta">
+  <h2>An ETA e-invoice</h2>
+  <p>Build, check, sign with your own signer, then submit. The numbers below are calculated by the library, not typed by hand.</p>
+<pre><code>import { buildInvoice, signDocument, validateDocument, toJsonText, EtaClient } from 'wasl-eta';
+
+const invoice = buildInvoice({
+  issuer: {
+    id: '10201020102',
+    name: 'مطعم النيل',
+    address: { branchId: '0', country: 'EG', governate: 'Giza', regionCity: 'Dokki', street: '15 Shahab St', buildingNumber: '15' },
+  },
+  receiver: { id: '20000000001', name: 'Walk-in customer', type: 'P' },
+  taxpayerActivityCode: '5610',
+  internalId: 'INV-1042',
+  lines: [
+    { description: 'كشري كبير', itemCode: 'EG-0001', quantity: 2, unitPrice: 45 },
+    { description: 'عصير مانجو', itemCode: 'EG-0002', quantity: 1, unitPrice: 35, discount: 10 },
+  ],
+});
+
+const issues = validateDocument(invoice);
+if (issues.length &gt; 0) throw new Error(JSON.stringify(issues));
+
+const signed = await signDocument(invoice, {
+  sign: async (digest) =&gt; signWithYourToken(digest),   // your eSeal, CAdES-BES
+});
+
+console.log(toJsonText(signed, 2));                     // exactly what gets POSTed
+
+const client = new EtaClient({
+  environment: 'preprod',
+  clientId: process.env.ETA_CLIENT_ID,
+  clientSecret: process.env.ETA_CLIENT_SECRET,
+});
+
+const result = await client.submit([signed]);
+console.log(result.submissionId, result.acceptedDocuments?.[0]?.uuid);</code></pre>
+  <p>What the builder calculates for those two lines (14% VAT, a 10% discount on the second line):</p>
+<pre><code>{
+  "totalSalesAmount": 125.00000,
+  "totalDiscountAmount": 3.50000,
+  "netAmount": 121.50000,
+  "taxTotals": [{ "taxType": "T1", "amount": 17.01000 }],
+  "extraDiscountAmount": 0.00000,
+  "totalItemsDiscountAmount": 0.00000,
+  "totalAmount": 138.51000
+}</code></pre>
+  <p class="muted">Run it without credentials: <code>node examples/eta-invoice.mjs</code> prints the document and the canonical form it would sign.</p>
+</section>
+
+<section>
+  <h2>More</h2>
+  <ul>
+    <li><a href="/playground">Playground</a>: edit a receipt in the browser and download the PNG.</li>
+    <li><a href="/escpos#cli">The CLI</a>: <code>wasl render</code> and <code>wasl print</code> from a JSON spec, for a shell script or a Windows shortcut.</li>
+    <li><a href="/escpos#limits">Limits</a>: what the library does not do yet.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Wasl (وصل) — MIT</span>
+    <a href="/">Quickstart</a>
+    <a href="/escpos">wasl-escpos</a>
+    <a href="/eta">wasl-eta</a>
+    <a href="https://github.com/Omarmohammed05/wasl">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>

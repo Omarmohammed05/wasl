@@ -1,0 +1,13 @@
+{
+  "name": "wasl-docs-site",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "assets": "node build/gen-assets.mjs",
+    "playground": "node build/build-playground.mjs",
+    "build": "npm run assets && npm run playground",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": { "esbuild": "^0.24.0" }
+}

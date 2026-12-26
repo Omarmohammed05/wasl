@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wasl-eta API reference — Wasl</title>
+<meta name="description" content="API reference for wasl-eta: build, validate, canonicalize, sign and submit Egyptian Tax Authority e-invoices.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="/">Wasl <span class="ar">وصل</span></a>
+    <nav class="top">
+      <a href="/">Quickstart</a>
+      <a href="/escpos">wasl-escpos</a>
+      <a href="/eta" aria-current="page">wasl-eta</a>
+      <a href="/examples">Examples</a>
+      <a href="/playground">Playground</a>
+      <a href="https://github.com/Omarmohammed05/wasl">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2>wasl-eta</h2>
+  <p>Egyptian Tax Authority e-invoicing (document version 1.0): build a document with the totals ETA validates, serialize it the way ETA hashes it, sign it with a signer you supply, submit it, and read the result back.</p>
+<pre><code>npm install wasl-eta</code></pre>
+  <p>It does not hold a private key and does not talk to any service except ETA's own identity and invoicing hosts.</p>
+</section>
+
+<section id="build">
+  <h2>Build a document</h2>
+<pre><code>import { buildInvoice } from 'wasl-eta';
+
+const invoice = buildInvoice({
+  issuer: {
+    id: '10201020102',                      // registration number
+    name: 'مطعم النيل',
+    address: { branchId: '0', country: 'EG', governate: 'Giza', regionCity: 'Dokki', street: '15 Shahab St', buildingNumber: '15' },
+  },
+  receiver: { id: '20000000001', name: 'Walk-in customer', type: 'P' },
+  taxpayerActivityCode: '5610',
+  internalId: 'INV-1042',
+  lines: [
+    { description: 'كشري كبير', itemCode: 'EG-0001', quantity: 2, unitPrice: 45 },
+    { description: 'عصير مانجو', itemCode: 'EG-0002', quantity: 1, unitPrice: 35, discount: 10 },
+  ],
+});</code></pre>
+
+  <h3><code>InvoiceInput</code></h3>
+  <table>
+    <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+    <tr><td><code>issuer</code>, <code>receiver</code></td><td><code>PartyInput</code></td><td><code>{ type?: 'B'|'P'|'F', id, name, address? }</code>. <code>B</code> business, <code>P</code> person, <code>F</code> foreign.</td></tr>
+    <tr><td><code>documentType</code></td><td><code>'i' | 'c' | 'd'</code></td><td>Invoice, credit note, debit note. Default <code>i</code>.</td></tr>
+    <tr><td><code>dateTimeIssued</code></td><td><code>Date | string</code></td><td>Defaults to now, in ISO UTC. ETA rejects future dates.</td></tr>
+    <tr><td><code>taxpayerActivityCode</code></td><td><code>string</code></td><td>Required.</td></tr>
+    <tr><td><code>internalId</code></td><td><code>string</code></td><td>Your own invoice number. Required.</td></tr>
+    <tr><td><code>lines</code></td><td><code>LineInput[]</code></td><td>At least one.</td></tr>
+    <tr><td><code>vatRate</code></td><td><code>number</code></td><td>Default line rate. 14 unless you say otherwise.</td></tr>
+    <tr><td><code>extraDiscountAmount</code></td><td><code>number | string</code></td><td>Subtracted from the document total.</td></tr>
+    <tr><td><code>payment</code>, <code>delivery</code></td><td><code>Record&lt;string, string&gt;</code></td><td>Passed through as ETA's payment and delivery blocks.</td></tr>
+    <tr><td><code>purchaseOrderReference</code>, <code>salesOrderReference</code>, <code>proformaInvoiceNumber</code>, <code>serviceDeliveryDate</code></td><td><code>string</code></td><td>Optional references.</td></tr>
+  </table>
+
+  <h3><code>LineInput</code></h3>
+  <table>
+    <tr><th>Field</th><th>Type</th><th>Notes</th></tr>
+    <tr><td><code>description</code></td><td><code>string</code></td><td>Required.</td></tr>
+    <tr><td><code>itemCode</code></td><td><code>string</code></td><td>From the GS1 or EGS code tables. Required.</td></tr>
+    <tr><td><code>itemType</code></td><td><code>'GS1' | 'EGS'</code></td><td>Default <code>EGS</code>.</td></tr>
+    <tr><td><code>unitType</code></td><td><code>string</code></td><td>Unit of measure code. Default <code>EA</code>.</td></tr>
+    <tr><td><code>quantity</code>, <code>unitPrice</code></td><td><code>number | string</code></td><td>Price per unit in EGP, before discount and tax.</td></tr>
+    <tr><td><code>discount</code></td><td><code>number | { rate?, amount? }</code></td><td>A number is a percentage; an object takes a rate or a fixed amount in EGP.</td></tr>
+    <tr><td><code>taxRate</code>, <code>taxType</code></td><td><code>number | string</code>, <code>string</code></td><td>Per-line VAT. Default: the invoice rate and <code>T1</code>.</td></tr>
+  </table>
+  <p>Totals are calculated for you: line sales total, discount, net, per-line tax, tax totals by type, and <code>totalAmount</code> minus the extra discount. Amounts are carried as fixed-point text from here to the signature, because that text is what ETA hashes.</p>
+</section>
+
+<section id="validate">
+  <h2>Validate before you send</h2>
+<pre><code>import { validateDocument } from 'wasl-eta';
+
+const issues = validateDocument(invoice);
+// [{ field: 'issuer.id', message: 'Issuer registration number is required' }]</code></pre>
+  <p>It checks required fields, that the issue date is not in the future, and the arithmetic between lines, totals and tax totals, with ETA's tolerance. It cannot replace ETA's own validators (code tables, taxpayer status, the signature itself), but it catches the mistakes that would otherwise come back as a rejection after submission.</p>
+</section>
+
+<section id="canonical">
+  <h2>Canonical form, digest, signature</h2>
+<pre><code>import { canonicalizeDocument, documentDigest, signDocument } from 'wasl-eta';
+
+const canonical = canonicalizeDocument(invoice, { excludeSignatures: true });
+const digest = documentDigest(invoice);              // SHA-256 of the canonical text
+
+const signed = await signDocument(invoice, {
+  // Your eSeal: a hardware token, a signing service, an HSM. CAdES-BES, DER encoded.
+  sign: async (digest) =&gt; signWithYourToken(digest),
+});</code></pre>
+  <table>
+    <tr><th>Export</th><th>Signature</th></tr>
+    <tr><td><code>canonicalize</code></td><td><code>(value: unknown) =&gt; string</code> — ETA's serialization: upper-cased property names, values quoted as-is, array names repeated per element, no separators.</td></tr>
+    <tr><td><code>canonicalizeDocument</code></td><td><code>(document, { excludeSignatures? }) =&gt; string</code></td></tr>
+    <tr><td><code>toJsonText</code></td><td><code>(value, indent?) =&gt; string</code> — the JSON body ETA expects, with amounts kept as their exact text.</td></tr>
+    <tr><td><code>signingPayload</code></td><td><code>(document) =&gt; string</code> — the canonical text that gets hashed.</td></tr>
+    <tr><td><code>documentDigest</code></td><td><code>(document) =&gt; Uint8Array</code> — SHA-256.</td></tr>
+    <tr><td><code>signDocument</code></td><td><code>(document, signer, { type?: 'I' | 'S' }) =&gt; Promise&lt;Document&gt;</code> — returns a copy carrying the base64 CAdES-BES signature. <code>I</code> is the taxpayer's own signature, <code>S</code> an intermediary's.</td></tr>
+  </table>
+  <p><code>Dec</code> is the decimal type behind the amounts: <code>Dec.of(45)</code> gives <code>45.00000</code>, <code>Dec.fromText('0.0')</code> keeps the caller's exact text, and <code>amount(45)</code> is a shorthand for <code>Dec.of(45, 5)</code>.</p>
+</section>
+
+<section id="client">
+  <h2>Submit</h2>
+<pre><code>import { EtaClient, EtaError } from 'wasl-eta';
+
+const client = new EtaClient({
+  environment: 'preprod',            // or 'production'
+  clientId: process.env.ETA_CLIENT_ID!,
+  clientSecret: process.env.ETA_CLIENT_SECRET!,
+});
+
+const result = await client.submit([signed]);
+console.log(result.submissionId, result.acceptedDocuments?.[0]?.uuid);
+
+const status = await client.getSubmission(result.submissionId);
+const details = await client.getDocumentDetails(uuid);   // ETA's validation results
+const pdf = await client.getDocumentPdf(uuid);           // ETA's own PDF printout</code></pre>
+  <table>
+    <tr><th>Config</th><th>Notes</th></tr>
+    <tr><td><code>environment</code></td><td><code>'preprod'</code> or <code>'production'</code>. Chooses the identity and API hosts.</td></tr>
+    <tr><td><code>clientId</code>, <code>clientSecret</code></td><td>OAuth2 client credentials from ETA.</td></tr>
+    <tr><td><code>onBehalfOf</code></td><td>Registration number of the taxpayer, when an intermediary submits for them.</td></tr>
+    <tr><td><code>identityUrl</code>, <code>apiUrl</code>, <code>fetch</code></td><td>Overrides for proxies and tests.</td></tr>
+  </table>
+  <table>
+    <tr><th>Method</th><th>What it does</th></tr>
+    <tr><td><code>getToken()</code></td><td>Access token from the identity host, cached until shortly before it expires.</td></tr>
+    <tr><td><code>submit(documents)</code></td><td><code>POST /api/v1/documentsubmissions</code>. Refuses a document with no signature.</td></tr>
+    <tr><td><code>getSubmission(id, pageNo?, pageSize?)</code></td><td>Processing status, including per-document results.</td></tr>
+    <tr><td><code>getDocumentDetails(uuid)</code></td><td>Full details, including ETA's validation results.</td></tr>
+    <tr><td><code>getDocument(uuid)</code></td><td>The document as ETA stored it, as JSON.</td></tr>
+    <tr><td><code>getDocumentPdf(uuid)</code></td><td>ETA's PDF printout, as bytes.</td></tr>
+  </table>
+  <p>Failures throw <code>EtaError</code> with <code>status</code>, ETA's <code>code</code>, <code>details</code> and the raw <code>body</code>, so a rejected document can be logged exactly as ETA described it.</p>
+</section>
+
+<section id="limits">
+  <h2>Limits worth knowing</h2>
+  <ul>
+    <li><strong>Not tested against the live ETA service.</strong> The client is tested against a local mock of the identity and invoicing hosts: token request, bearer submission, body shape, error mapping, token caching. Real credentials have not been used here.</li>
+    <li><strong>No signing key, by design.</strong> You supply the <code>Signer</code>; the library never sees a private key.</li>
+    <li><strong>Credit-note references are not built for you.</strong> The document type is supported; the reference block is not.</li>
+    <li><strong>ETA's validators still apply.</strong> <code>validateDocument</code> catches arithmetic and required-field mistakes, not code-table or taxpayer-status rejections.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Wasl (وصل) — MIT</span>
+    <a href="/">Quickstart</a>
+    <a href="/escpos">wasl-escpos</a>
+    <a href="/examples">Examples</a>
+    <a href="https://github.com/Omarmohammed05/wasl">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>
