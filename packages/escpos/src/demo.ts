@@ -2,7 +2,7 @@ import { Receipt } from './receipt.js';
 
 /** A small realistic receipt used by `wasl demo` and the README screenshots. */
 export function demoReceipt(width = 80): Receipt {
-  const r = new Receipt({ width, digits: 'latin' });
+  const r = new Receipt({ width, digits: 'latin', direction: 'rtl' });
   r.header('مطعم النيل');
   r.text('فرع المهندسين — ١٥ شارع شهاب', { align: 'center' });
   r.text('ت: 01097860960', { align: 'center' });

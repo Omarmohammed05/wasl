@@ -75,6 +75,26 @@ test('columns line up inside their shares', () => {
   assert.ok(png.length > 100);
 });
 
+test('direction rtl puts the first column on the right', () => {
+  const cells = [
+    { text: 'NAME', width: 3 },
+    { text: 'QTY', width: 1, align: 'center' as const },
+    { text: 'TOTAL', width: 2, align: 'right' as const },
+  ];
+  const line = (direction: 'ltr' | 'rtl'): string => {
+    const bytes = new Receipt({ width: 58, arabic: 'text', direction })
+      .columns(cells)
+      .encode();
+    const text = new TextDecoder('windows-1256').decode(bytes);
+    return text.split('\n').filter((l) => l.trim().length > 0).pop() ?? '';
+  };
+  const ltr = line('ltr');
+  const rtl = line('rtl');
+  assert.ok(ltr.indexOf('NAME') < ltr.indexOf('TOTAL'), 'ltr draws the name first');
+  assert.ok(rtl.indexOf('TOTAL') < rtl.indexOf('NAME'), 'rtl draws the total first');
+  assert.ok(rtl.trimEnd().endsWith('NAME'), 'rtl ends with the name on the right');
+});
+
 test('wrapping keeps every word and never exceeds the width', () => {
   const text = 'شكرًا لزيارتكم نتشرف بخدمتكم في أي وقت ونتمنى لكم يومًا سعيدًا';
   const lines = wrapText(text, 300);

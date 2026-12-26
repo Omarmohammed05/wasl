@@ -16,7 +16,7 @@ const flag = (name, fallback) => {
 const width = Number(flag('width', '80'));
 const host = flag('host');
 
-const receipt = new Receipt({ width, digits: 'latin' });
+const receipt = new Receipt({ width, digits: 'latin', direction: 'rtl' });
 
 receipt.header('مطعم النيل');
 receipt.text('فرع المهندسين — ١٥ شارع شهاب', { align: 'center' });

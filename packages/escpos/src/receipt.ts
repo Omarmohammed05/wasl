@@ -31,6 +31,11 @@ export interface ReceiptOptions {
   feedLines?: number;
   /** Cut the paper at the end of the receipt. Default false. */
   autoCut?: boolean;
+  /**
+   * Reading direction of column rows. `rtl` draws the first column on the right,
+   * which is where an Arabic bill puts the item name. Default `ltr`.
+   */
+  direction?: 'ltr' | 'rtl';
 }
 
 export interface TextOptions extends TextStyle {
@@ -73,6 +78,7 @@ export class Receipt {
       margin: options.margin ?? 8,
       feedLines: options.feedLines ?? 3,
       autoCut: options.autoCut ?? false,
+      direction: options.direction ?? 'ltr',
     };
   }
 
@@ -95,8 +101,18 @@ export class Receipt {
   /** A row of columns; each column takes a share of the line and its own alignment. */
   columns(cells: (string | Column)[], opts: TextOptions = {}): this {
     const normalised: Column[] = cells.map((c) => (typeof c === 'string' ? { text: c } : c));
-    this.ops.push({ t: 'columns', cells: normalised, opts });
+    this.ops.push({ t: 'columns', cells: this.ordered(normalised), opts });
     return this;
+  }
+
+  /**
+   * In an RTL receipt the first cell belongs on the right, and each cell is
+   * aligned towards the reading edge it started on.
+   */
+  private ordered(cells: Column[]): Column[] {
+    if (this.options.direction !== 'rtl') return cells;
+    const flip = (a: Align | undefined): Align => (a === 'left' ? 'right' : a === 'right' ? 'left' : a ?? 'right');
+    return cells.map((c) => ({ ...c, align: flip(c.align) })).reverse();
   }
 
   /** Name, quantity and line total — the usual receipt item row. */

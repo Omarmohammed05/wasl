@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { Receipt, type ReceiptOptions } from './receipt.js';
 import { demoReceipt } from './demo.js';
@@ -51,7 +51,18 @@ function usage(): never {
   process.exit(0);
 }
 
-const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
+// `npx wasl` and the `node_modules/.bin` shim reach this file through a symlink,
+// so compare the resolved real path, not the path the process was started with.
+const entry = ((): string | undefined => {
+  const arg = process.argv[1];
+  if (arg === undefined) return undefined;
+  try {
+    return realpathSync(arg);
+  } catch {
+    return arg;
+  }
+})();
+const isMain = entry !== undefined && import.meta.url === pathToFileURL(entry).href;
 const args = process.argv.slice(2);
 const command = args[0];
 const flag = (name: string, fallback?: string): string | undefined => {

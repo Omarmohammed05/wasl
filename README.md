@@ -9,6 +9,10 @@ Arabic-first tools for Egyptian point-of-sale systems. Two packages, no runtime 
 
 العربية: [README.ar.md](README.ar.md)
 
+Docs, API reference and a live playground: **https://wasl-docs.pages.dev**
+
+![npx wasl demo](docs/demo.gif)
+
 ![80mm receipt](docs/demo-80mm.png)
 
 ## Why
@@ -22,6 +26,12 @@ Arabic on a thermal printer is usually broken in the same three ways: letters th
 ```bash
 npm install wasl-escpos
 npm install wasl-eta
+```
+
+One command shows what it prints, with no printer and no setup:
+
+```bash
+npx wasl demo --out receipt.png
 ```
 
 Node 18 or newer. Both packages ship ESM with TypeScript types.

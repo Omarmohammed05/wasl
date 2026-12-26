@@ -1,6 +1,6 @@
 {
   "name": "wasl-escpos",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Arabic-first ESC/POS receipt renderer for 58mm and 80mm thermal printers — shaping, bidi, raster fallback, QR, barcodes and a preview that renders the same bytes.",
   "keywords": [
     "escpos",

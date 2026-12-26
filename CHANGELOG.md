@@ -2,6 +2,19 @@
 
 All notable changes to this project. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and both packages follow [semantic versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-26
+
+### `wasl-escpos`
+
+- Fixed `npx wasl demo` doing nothing when the package is installed from npm: the CLI compared the path the process started with instead of the resolved real path, so the `node_modules/.bin` shim never ran a command.
+- Added the `direction: 'rtl' | 'ltr'` receipt option. `rtl` draws the first column on the right and flips each column's alignment, so an Arabic bill prints its item names on the right and its amounts on the left. Default stays `ltr`.
+- The demo receipt now uses `direction: 'rtl'`.
+
+### Repository
+
+- `npm ci` works again: the lock file was missing the `wasl-eta` workspace.
+- New `examples/pharmacy-receipt.mjs`.
+
 ## [0.1.0] - 2026-12-26
 
 First release.
