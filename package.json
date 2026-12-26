@@ -1,0 +1,20 @@
+{
+  "name": "wasl",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Wasl (وصل) — Arabic-first tools for Egyptian point-of-sale systems",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspaces",
+    "gen:unicode": "node scripts/gen-unicode-data.mjs data/ucd",
+    "gen:atlas": "python3 scripts/gen-font-atlas.py"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "name": "wasl-eta",
+  "version": "0.1.0",
+  "description": "Egyptian Tax Authority e-invoice client: build, canonicalize, sign and submit invoices and credit notes (ETA eInvoicing v1.0).",
+  "keywords": [
+    "eta",
+    "egypt",
+    "e-invoice",
+    "einvoicing",
+    "tax",
+    "فاتورة",
+    "مصلحة الضرائب"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist/src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test \"dist/test/*.test.js\""
+  }
+}

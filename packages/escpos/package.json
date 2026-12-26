@@ -1,0 +1,42 @@
+{
+  "name": "wasl-escpos",
+  "version": "0.1.0",
+  "description": "Arabic-first ESC/POS receipt renderer for 58mm and 80mm thermal printers — shaping, bidi, raster fallback, QR, barcodes and a preview that renders the same bytes.",
+  "keywords": [
+    "escpos",
+    "thermal-printer",
+    "receipt",
+    "arabic",
+    "rtl",
+    "pos",
+    "egypt",
+    "58mm",
+    "80mm"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "files": [
+    "dist/src",
+    "README.md",
+    "LICENSE"
+  ],
+  "bin": {
+    "wasl": "./dist/src/cli.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --test \"dist/test/*.test.js\"",
+    "preview": "node dist/src/cli.js"
+  }
+}

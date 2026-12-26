@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm install
+      - run: npm run build
+      - run: npm test
+      - name: Render the demo receipts
+        run: |
+          node packages/escpos/dist/src/cli.js demo --out receipt-80.png --scale 2
+          node packages/escpos/dist/src/cli.js demo --width 58 --out receipt-58.png --scale 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: receipts-${{ matrix.os }}-node${{ matrix.node }}
+          path: receipt-*.png

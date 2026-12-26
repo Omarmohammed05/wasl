@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.png
+!docs/*.png
+.DS_Store
+data/ucd/
